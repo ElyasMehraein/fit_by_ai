@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 jobs:
   build:
@@ -39,11 +40,39 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
-      - name: Rename APK
+      - name: Rename APK & print verification info
         run: |
           mkdir -p dist
           cp app/build/outputs/apk/debug/*.apk dist/fit-by-ai-debug.apk
           ls -lh dist
+          AAPT2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          echo "=== badging ==="
+          "$AAPT2" dump badging dist/fit-by-ai-debug.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label|launchable-activity)"
+          echo "=== signing ==="
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          "$APKSIGNER" verify --print-certs dist/fit-by-ai-debug.apk
+          echo "sha256: $(sha256sum dist/fit-by-ai-debug.apk)"
+
+      - name: Report build verification (PR comment)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          AAPT2="$ANDROID_HOME/build-tools/34.0.0/aapt2"
+          APKSIGNER="$ANDROID_HOME/build-tools/34.0.0/apksigner"
+          {
+            echo "### ✅ APK built successfully"
+            echo ""
+            echo '```'
+            "$AAPT2" dump badging dist/fit-by-ai-debug.apk | grep -E "^(package|sdkVersion|targetSdkVersion|application-label:|launchable-activity)"
+            echo ""
+            "$APKSIGNER" verify --print-certs dist/fit-by-ai-debug.apk | head -4
+            echo ""
+            echo "size: $(du -h dist/fit-by-ai-debug.apk | cut -f1)"
+            echo "sha256: $(sha256sum dist/fit-by-ai-debug.apk | cut -d' ' -f1)"
+            echo '```'
+          } > report.md
+          gh pr comment "${{ github.event.pull_request.number }}" --repo "$GITHUB_REPOSITORY" --body-file report.md
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
