@@ -1,5 +1,23 @@
 # Fit by AI | سورس‌کد ۱۰۰٪ نیتیو کاتلین اندروید (Pure Kotlin & Jetpack Compose)
 
+> ## 📲 دانلود مستقیم APK
+> **[fit-by-ai-debug.apk](https://github.com/ElyasMehraein/fit_by_ai/releases/download/apk-latest/fit-by-ai-debug.apk)** — ساخته‌شده به‌صورت خودکار با GitHub Actions
+>
+> - پکیج: `com.fitbyai.app` · نسخه ۱.۰.۰ · minSdk 24 (اندروید ۷+) · targetSdk 34
+> - امضای debug (برای نصب از فایل باید «نصب از منابع نامشخص» را فعال کنید)
+> - هر بیلد موفق روی `main` به‌صورت خودکار جایگزین همین لینک می‌شود: [Releases › apk-latest](https://github.com/ElyasMehraein/fit_by_ai/releases/tag/apk-latest)
+
+---
+
+## ⚙️ بیلد خودکار (CI)
+
+ورک‌فلوی [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml) با هر Pull Request:
+
+1. JDK 17 + Android SDK 34 را روی رانر آماده می‌کند
+2. `./gradlew assembleDebug` را اجرا می‌کند
+3. APK را به‌عنوان artifact آپلود می‌کند و اطلاعات امضا/نسخه را در کامنت PR گزارش می‌دهد
+4. در بیلدهای `main`، فایل را روی ریلیز `apk-latest` منتشر می‌کند
+
 این پروژه اکنون **به طور کامل و ۱۰۰٪ با زبان کاتلین (Kotlin)** و جدیدترین معماری نیتیو گوگل اندروید پیاده‌سازی شده است.
 
 ---
