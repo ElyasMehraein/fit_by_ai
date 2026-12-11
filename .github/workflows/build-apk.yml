@@ -25,14 +25,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Show preinstalled Android SDK
-        run: |
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME/platforms" || true
-          ls "$ANDROID_HOME/build-tools" || true
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --version || true
-
       - name: Accept SDK licenses & ensure API 34 + build-tools
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
@@ -47,10 +39,33 @@ jobs:
       - name: Build debug APK
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
+      - name: Rename APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/*.apk dist/fit-by-ai-debug.apk
+          ls -lh dist
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v7
         with:
           name: fit-by-ai-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: dist/fit-by-ai-debug.apk
           if-no-files-found: error
           retention-days: 30
+
+      # Publish a permanent, publicly downloadable APK on main builds / manual runs.
+      - name: Publish APK to GitHub Release
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="apk-latest"
+          TITLE="Fit by AI — latest build (${GITHUB_SHA::7})"
+          NOTES="Automated build of \`${GITHUB_SHA::7}\` on $(date -u +'%Y-%m-%d %H:%M UTC'). Install on Android 7.0+ (debug-signed)."
+          gh release delete "$TAG" --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create "$TAG" dist/fit-by-ai-debug.apk \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes "$NOTES" \
+            --latest
