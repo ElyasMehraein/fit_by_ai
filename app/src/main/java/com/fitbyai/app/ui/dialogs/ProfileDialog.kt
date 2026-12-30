@@ -42,7 +42,8 @@ fun ProfileDialog(
         daysPerWeek: String, equipment: String, limitations: String,
         targetWeight: String, sessionDuration: String, activityLevel: String, healthConditions: String
     ) -> Unit,
-    onResetData: () -> Unit = {}
+    onResetData: () -> Unit = {},
+    onOpenBackup: () -> Unit = {}
 ) {
     val strings = LocalAppStrings.current
 
@@ -580,6 +581,46 @@ fun ProfileDialog(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+
+                    // Backup & Restore Section
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(20.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Icon(Icons.Default.CloudUpload, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                Text(
+                                    text = strings.backupTitle,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Text(
+                                text = strings.backupDesc,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(
+                                onClick = onOpenBackup,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp),
+                                shape = RoundedCornerShape(16.dp)
+                            ) {
+                                Icon(Icons.Default.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(strings.exportBackupBtn, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
