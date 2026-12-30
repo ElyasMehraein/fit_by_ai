@@ -104,8 +104,9 @@ fun BackupDialog(
                         ) {
                             FilledTonalButton(
                                 onClick = {
+                                    val json = exportedJson ?: return@FilledTonalButton
                                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                    cm.setPrimaryClip(ClipData.newPlainText("Fit by AI Backup", exportedJson))
+                                    cm.setPrimaryClip(ClipData.newPlainText("Fit by AI Backup", json))
                                     Toast.makeText(context, strings.backupSuccessToast, Toast.LENGTH_SHORT).show()
                                 },
                                 modifier = Modifier.weight(1f),
@@ -117,9 +118,10 @@ fun BackupDialog(
                             }
                             FilledTonalButton(
                                 onClick = {
+                                    val json = exportedJson ?: return@FilledTonalButton
                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                         type = "application/json"
-                                        putExtra(Intent.EXTRA_TEXT, exportedJson)
+                                        putExtra(Intent.EXTRA_TEXT, json)
                                     }
                                     context.startActivity(Intent.createChooser(shareIntent, strings.shareBtn))
                                 },
