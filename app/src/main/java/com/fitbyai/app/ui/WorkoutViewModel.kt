@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.fitbyai.app.data.*
+import com.fitbyai.app.i18n.AppLanguage
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
@@ -121,12 +122,14 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
         jsonRaw: String, weight: String, waist: String,
         sleep: String, energy: Int, rpe: Int, pain: String, feedback: String,
         muscleSoreness: String = "نرمال", jointPain: String = "بدون درد مفصلی",
+        language: AppLanguage = AppLanguage.DEFAULT,
         onSuccess: () -> Unit
     ) {
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
             val result = repository.importJsonProgram(
-                jsonRaw, weight, waist, sleep, energy, rpe, pain, feedback, muscleSoreness, jointPain
+                jsonRaw, weight, waist, sleep, energy, rpe, pain, feedback,
+                muscleSoreness, jointPain, language
             )
             result.onSuccess {
                 _uiState.update { it.copy(isLoading = false, errorMessage = null, generatedPrompt = null) }
@@ -139,6 +142,28 @@ class WorkoutViewModel(private val repository: WorkoutRepository) : ViewModel() 
 
     fun clearError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    fun exportBackup(onReady: (String) -> Unit) {
+        viewModelScope.launch {
+            onReady(repository.exportBackup())
+        }
+    }
+
+    fun restoreBackup(
+        jsonRaw: String,
+        language: AppLanguage = AppLanguage.DEFAULT,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        viewModelScope.launch {
+            repository.restoreBackup(jsonRaw, language)
+                .onSuccess {
+                    _uiState.update { it.copy(errorMessage = null, generatedPrompt = null) }
+                    onSuccess()
+                }
+                .onFailure { onError(it.message ?: "Invalid backup file.") }
+        }
     }
 
     fun resetAllData() {
