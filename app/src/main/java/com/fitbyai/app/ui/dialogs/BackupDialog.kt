@@ -225,14 +225,15 @@ fun BackupDialog(
                 Button(
                     onClick = {
                         restoreError = null
+                        // Positional args: named arguments are not allowed on function-typed values.
                         onRestoreBackup(
                             importJson,
-                            onSuccess = {
+                            {
                                 showRestoreConfirm = false
                                 Toast.makeText(context, strings.backupSuccessToast, Toast.LENGTH_SHORT).show()
                                 onDismiss()
                             },
-                            onError = { err ->
+                            { err ->
                                 showRestoreConfirm = false
                                 restoreError = err
                                 Toast.makeText(context, strings.backupErrorToast, Toast.LENGTH_SHORT).show()
