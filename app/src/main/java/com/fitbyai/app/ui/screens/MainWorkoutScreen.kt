@@ -22,6 +22,7 @@ import com.fitbyai.app.i18n.AppLanguage
 import com.fitbyai.app.i18n.LocalAppStrings
 import com.fitbyai.app.ui.WorkoutViewModel
 import com.fitbyai.app.ui.components.*
+import com.fitbyai.app.ui.dialogs.BackupDialog
 import com.fitbyai.app.ui.dialogs.LanguageSelectionDialog
 import com.fitbyai.app.ui.dialogs.ManualProgramDialog
 import com.fitbyai.app.ui.dialogs.ProfileDialog
@@ -41,6 +42,7 @@ fun MainWorkoutScreen(
     var showReviewDialog by remember { mutableStateOf(false) }
     var showManualProgramDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showBackupDialog by remember { mutableStateOf(false) }
 
     // Day Toggle Filter State (null = All Week, 1 = Day 1, 2 = Day 2, etc.)
     var selectedDayFilter by remember { mutableStateOf<Int?>(null) }
@@ -299,7 +301,21 @@ fun MainWorkoutScreen(
             onResetData = {
                 viewModel.resetAllData()
                 showProfileDialog = false
+            },
+            onOpenBackup = {
+                showProfileDialog = false
+                showBackupDialog = true
             }
+        )
+    }
+
+    if (showBackupDialog) {
+        BackupDialog(
+            onExportBackup = { onReady -> viewModel.exportBackup(onReady) },
+            onRestoreBackup = { json, onSuccess, onError ->
+                viewModel.restoreBackup(json, currentLanguage, onSuccess, onError)
+            },
+            onDismiss = { showBackupDialog = false }
         )
     }
 
@@ -332,7 +348,7 @@ fun MainWorkoutScreen(
                 viewModel.generatePrompt(w, wa, s, e, rpe, pain, fb, ms, jp, currentLanguage)
             },
             onImportProgram = { raw, w, wa, s, e, rpe, pain, fb, ms, jp ->
-                viewModel.importProgram(raw, w, wa, s, e, rpe, pain, fb, ms, jp) {
+                viewModel.importProgram(raw, w, wa, s, e, rpe, pain, fb, ms, jp, currentLanguage) {
                     showReviewDialog = false
                 }
             }
@@ -343,11 +359,22 @@ fun MainWorkoutScreen(
         val lastWeight = uiState.history.lastOrNull()?.weight?.toString() ?: uiState.userProfile?.baseWeight ?: ""
         val lastWaist = uiState.history.lastOrNull()?.waist?.toString() ?: uiState.userProfile?.baseWaist ?: ""
         ManualProgramDialog(
-            initialWeight = lastWeight,
-            initialWaist = lastWaist,
             onDismiss = { showManualProgramDialog = false },
-            onSaveProgram = { raw, w, wa, s, e, rpe, pain, fb ->
-                viewModel.importProgram(raw, w, wa, s, e, rpe, pain, fb) {
+            onSaveProgram = { raw ->
+                // Manual builder collects no recovery data: send blanks so nothing is invented.
+                viewModel.importProgram(
+                    jsonRaw = raw,
+                    weight = lastWeight,
+                    waist = lastWaist,
+                    sleep = "",
+                    energy = 0,
+                    rpe = 0,
+                    pain = "",
+                    feedback = "",
+                    muscleSoreness = "",
+                    jointPain = "",
+                    language = currentLanguage
+                ) {
                     showManualProgramDialog = false
                 }
             }
