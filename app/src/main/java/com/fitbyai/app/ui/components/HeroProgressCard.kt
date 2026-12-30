@@ -383,3 +383,20 @@ fun DeadlineChip(deadlineTimestamp: Long?, tasks: List<WorkoutTaskEntity>) {
         }
     }
 }
+
+/**
+ * Infers the primary target muscle group from an exercise id/title when the
+ * program JSON did not provide `targetMuscle`. Used by HeroProgressCard.
+ */
+fun inferTargetMuscle(exerciseId: String, title: String): String {
+    val search = "$exerciseId $title".lowercase()
+    return when {
+        search.contains("squat") || search.contains("leg") || search.contains("lunge") || search.contains("calf") || search.contains("پا") -> "پا"
+        search.contains("press") && search.contains("bench") || search.contains("pushup") || search.contains("chest") || search.contains("سینه") -> "سینه"
+        search.contains("row") || search.contains("pull") || search.contains("lat") || search.contains("deadlift") || search.contains("پشت") -> "پشت"
+        search.contains("shoulder") || search.contains("raise") || search.contains("military") || search.contains("شانه") -> "شانه"
+        search.contains("curl") || search.contains("tricep") || search.contains("bicep") || search.contains("بازو") -> "بازو"
+        search.contains("plank") || search.contains("crunch") || search.contains("core") || search.contains("شکم") -> "شکم"
+        else -> "سایر"
+    }
+}
