@@ -64,13 +64,4 @@ interface WorkoutDao {
 
     @Query("DELETE FROM weekly_metadata")
     suspend fun clearMetadata()
-
-    @Query("DELETE FROM profile_history")
-    suspend fun clearProfileHistory()
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllHistory(entries: List<WeeklyHistoryEntity>)
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertAllProfileHistory(entries: List<ProfileHistoryEntity>)
 }
