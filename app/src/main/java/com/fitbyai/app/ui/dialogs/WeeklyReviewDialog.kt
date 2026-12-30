@@ -54,8 +54,8 @@ fun WeeklyReviewDialog(
     val context = LocalContext.current
     val composeClipboardManager = LocalClipboardManager.current
 
-    var weight by remember(initialWeight) { mutableStateOf(initialWeight) }
-    var waist by remember(initialWaist) { mutableStateOf(initialWaist) }
+    val weight = initialWeight
+    val waist = initialWaist
     var sleepHours by remember { mutableStateOf(7.5f) }
     var energy by remember { mutableStateOf(8f) }
     var rpe by remember { mutableStateOf(7f) }
@@ -91,7 +91,7 @@ fun WeeklyReviewDialog(
     // Auto-detect JSON in clipboard when dialog opens
     LaunchedEffect(Unit) {
         val clipText = composeClipboardManager.getText()?.text
-        if (!clipText.isNullOrBlank() && (clipText.contains("\"exercises\"") || clipText.contains("exerciseId") || clipText.contains("taskId") || clipText.trim().startsWith("["))) {
+        if (!clipText.isNullOrBlank() && (clipText.contains("exerciseId") || clipText.contains("taskId") || clipText.trim().startsWith("["))) {
             detectedClipboardJson = clipText
             if (jsonInput.isBlank()) {
                 jsonInput = clipText
@@ -168,30 +168,11 @@ fun WeeklyReviewDialog(
                 Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     Text(strings.reviewIntroNotice, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SelectAllOutlinedTextField(
-                            value = weight,
-                            onValueChange = { weight = it },
-                            label = { Text(strings.currentWeightLabel) },
-                            leadingIcon = { Icon(Icons.Default.MonitorWeight, contentDescription = null) },
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                        )
-                        SelectAllOutlinedTextField(
-                            value = waist,
-                            onValueChange = { waist = it },
-                            label = { Text(strings.currentWaistLabel) },
-                            leadingIcon = { Icon(Icons.Default.Straighten, contentDescription = null) },
-                            modifier = Modifier.weight(1f),
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                        )
-                    }
-
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         // Sleep Slider
                         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                             Text(strings.sleepLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text("${String.format("%.1f", sleepHours)} ${strings.hoursSuffix}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text("${String.format("%.1f", sleepHours)} ${strings.minutesSuffix.replace("min", "h")}", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
                         }
                         Slider(
                             value = sleepHours,
@@ -291,16 +272,6 @@ fun WeeklyReviewDialog(
                             }
                         }
                     }
-
-                    // Feedback & Program Notes
-                    SelectAllOutlinedTextField(
-                        value = feedback,
-                        onValueChange = { feedback = it },
-                        label = { Text(strings.feedbackLabel) },
-                        leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false
-                    )
                 }
             }
 
@@ -458,7 +429,7 @@ fun WeeklyReviewDialog(
                             if (!clipText.isNullOrBlank()) {
                                 jsonInput = clipText
                                 jsonTextFieldState = TextFieldValue(text = clipText, selection = TextRange(clipText.length))
-                                Toast.makeText(context, strings.pastedToast, Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Pasted ✅", Toast.LENGTH_SHORT).show()
                             }
                         },
                         shape = RoundedCornerShape(12.dp),
@@ -466,7 +437,7 @@ fun WeeklyReviewDialog(
                     ) {
                         Icon(Icons.Default.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text(strings.pasteBtn, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text("Paste", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
 

@@ -22,8 +22,13 @@ import com.google.gson.Gson
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManualProgramDialog(
+    initialWeight: String = "",
+    initialWaist: String = "",
     onDismiss: () -> Unit,
-    onSaveProgram: (jsonRaw: String) -> Unit
+    onSaveProgram: (
+        jsonRaw: String, weight: String, waist: String,
+        sleep: String, energy: Int, rpe: Int, pain: String, feedback: String
+    ) -> Unit
 ) {
     val strings = LocalAppStrings.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -35,6 +40,9 @@ fun ManualProgramDialog(
     var targetMuscle by remember { mutableStateOf("Chest") }
     var description by remember { mutableStateOf("") }
     var dayNumber by remember { mutableStateOf(1) }
+
+    val weight = initialWeight
+    val waist = initialWaist
 
     val addedExercises = remember { mutableStateListOf<ExerciseJson>() }
     var errorMessage by remember { mutableStateOf<String?>(null) }
@@ -129,7 +137,7 @@ fun ManualProgramDialog(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text(
-                        text = strings.addExerciseBtn,
+                        text = "Add Exercise",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
@@ -139,7 +147,7 @@ fun ManualProgramDialog(
                     OutlinedTextField(
                         value = title,
                         onValueChange = { title = it },
-                        label = { Text(strings.exerciseTitleLabel) },
+                        label = { Text("Exercise Title") },
                         leadingIcon = { Icon(Icons.Default.FitnessCenter, contentDescription = null) },
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),
@@ -149,7 +157,7 @@ fun ManualProgramDialog(
                     // Day Allocation Selector
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = strings.workoutDayLabel,
+                            text = "Workout Day",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -173,7 +181,7 @@ fun ManualProgramDialog(
                     OutlinedTextField(
                         value = weeklySetsText,
                         onValueChange = { weeklySetsText = it },
-                        label = { Text(strings.setsLabel) },
+                        label = { Text("Sets") },
                         leadingIcon = { Icon(Icons.Default.Repeat, contentDescription = null) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -195,7 +203,7 @@ fun ManualProgramDialog(
                     // Target Muscle Selection Chips
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = strings.targetMuscleLabel,
+                            text = "Target Muscle",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -231,7 +239,7 @@ fun ManualProgramDialog(
                     OutlinedTextField(
                         value = description,
                         onValueChange = { description = it },
-                        label = { Text(strings.descriptionTipsLabel) },
+                        label = { Text("Description & Form Tips (Optional)") },
                         leadingIcon = { Icon(Icons.Default.Notes, contentDescription = null) },
                         singleLine = false,
                         minLines = 2,
@@ -244,12 +252,12 @@ fun ManualProgramDialog(
                     Button(
                         onClick = {
                             if (title.isBlank()) {
-                                errorMessage = strings.errorTitleRequired
+                                errorMessage = "Please enter an exercise title."
                                 return@Button
                             }
                             val sets = weeklySetsText.toIntOrNull() ?: 4
                             if (sets <= 0) {
-                                errorMessage = strings.errorSetsMin
+                                errorMessage = "Sets must be at least 1."
                                 return@Button
                             }
 
@@ -279,7 +287,7 @@ fun ManualProgramDialog(
                     ) {
                         Icon(Icons.Default.Add, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.addExerciseBtn, fontWeight = FontWeight.Bold)
+                        Text("Add Exercise", fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -320,7 +328,7 @@ fun ManualProgramDialog(
                                             shape = RoundedCornerShape(6.dp)
                                         ) {
                                             Text(
-                                                text = "${strings.dayN(ex.day ?: 1)} • ${ex.weeklySets} ${strings.setsLabel}",
+                                                text = "${strings.dayN(ex.day ?: 1)} • ${ex.weeklySets} sets",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 fontWeight = FontWeight.Bold,
@@ -332,7 +340,7 @@ fun ManualProgramDialog(
                                             shape = RoundedCornerShape(6.dp)
                                         ) {
                                             Text(
-                                                text = ex.targetMuscle ?: strings.muscleOther,
+                                                text = ex.targetMuscle ?: "General",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
@@ -346,7 +354,7 @@ fun ManualProgramDialog(
                                 ) {
                                     Icon(
                                         Icons.Default.Delete,
-                                        contentDescription = strings.deleteBtn,
+                                        contentDescription = "Delete",
                                         tint = MaterialTheme.colorScheme.error
                                     )
                                 }
@@ -360,12 +368,15 @@ fun ManualProgramDialog(
             Button(
                 onClick = {
                     if (addedExercises.isEmpty()) {
-                        errorMessage = strings.errorAddExerciseFirst
+                        errorMessage = "Please add at least one exercise."
                         return@Button
                     }
                     val payload = ProgramJsonPayload(exercises = addedExercises.toList())
                     val jsonRaw = Gson().toJson(payload)
-                    onSaveProgram(jsonRaw)
+                    onSaveProgram(
+                        jsonRaw, weight, waist,
+                        "7.5", 8, 7, "No pain", "Manual Program"
+                    )
                     onDismiss()
                 },
                 enabled = addedExercises.isNotEmpty(),
