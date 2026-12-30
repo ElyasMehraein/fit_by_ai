@@ -1,8 +1,10 @@
 package com.fitbyai.app.data
 
+import com.fitbyai.app.i18n.AppLanguage
 import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -22,6 +24,16 @@ data class ExerciseJson(
 
 data class ProgramJsonPayload(
     @SerializedName("exercises") val exercises: List<ExerciseJson>
+)
+
+data class BackupPayload(
+    val version: Int = 1,
+    val exportedAt: Long = 0L,
+    val profile: UserProfileEntity? = null,
+    val profileHistory: List<ProfileHistoryEntity> = emptyList(),
+    val tasks: List<WorkoutTaskEntity> = emptyList(),
+    val weeklyHistory: List<WeeklyHistoryEntity> = emptyList(),
+    val metadata: WeeklyMetadataEntity? = null
 )
 
 class WorkoutRepository(private val dao: WorkoutDao) {
@@ -156,7 +168,7 @@ I have completed my previous workout week. Here are my latest physical measureme
 - Average Sleep: $sleep
 - Energy Level (1-10): $energy
 - Workout Difficulty / RPE (1-10): $rpe
-- Muscle Soreness (DOMS): ${muscleSoreness.ifEmpty { "Normal" }}
+- Muscle Soreness (DOMS): ${muscleSoreness.ifEmpty { "Normal" }.replace("نرمال", "Normal")}
 - Joint/Tendon Pain: ${jointPain.ifEmpty { "None" }}
 - User Feedback: ${feedback.ifEmpty { "None" }}
 
@@ -368,59 +380,27 @@ $pastWeeksHistoryText
         pain: String,
         feedback: String,
         muscleSoreness: String = "نرمال",
-        jointPain: String = "بدون درد مفصلی"
+        jointPain: String = "بدون درد مفصلی",
+        language: AppLanguage = AppLanguage.DEFAULT
     ): Result<Unit> {
+        val isFa = language == AppLanguage.PERSIAN
+        fun msg(fa: String, en: String) = if (isFa) fa else en
+
         return try {
             val payload = Gson().fromJson(jsonRaw, ProgramJsonPayload::class.java)
-                ?: return Result.failure(Exception("فرمت JSON نامعتبر است."))
+                ?: return Result.failure(Exception(msg("فرمت JSON نامعتبر است.", "Invalid JSON format.")))
 
             if (payload.exercises.isEmpty()) {
-                return Result.failure(Exception("آرایه exercises نباید خالی باشد."))
+                return Result.failure(Exception(msg("آرایه exercises نباید خالی باشد.", "The exercises array must not be empty.")))
             }
 
-            // Archive existing week if tasks exist
-            val currentTasks = dao.getTasks()
-            if (currentTasks.isNotEmpty()) {
-                val doneCount = currentTasks.count { it.completed }
-                val totalCount = currentTasks.size
-                val historyList = dao.getHistory()
-                val profile = dao.getUserProfile()
-
-                val exerciseSummaryStr = currentTasks.groupBy { if (it.exerciseId.isNotBlank()) it.exerciseId else it.title }
-                    .map { (_, tasks) ->
-                        val first = tasks.first()
-                        val done = tasks.count { it.completed }
-                        "${first.title} (${tasks.size} ست - $done انجام شد)"
-                    }.joinToString("، ")
-
-                val historyRecord = WeeklyHistoryEntity(
-                    week = historyList.size + 1,
-                    date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()),
-                    weight = newWeight.toDoubleOrNull() ?: profile?.baseWeight?.toDoubleOrNull() ?: 0.0,
-                    waist = newWaist.toDoubleOrNull() ?: profile?.baseWaist?.toDoubleOrNull() ?: 0.0,
-                    sleep = sleep,
-                    energy = energy,
-                    rpe = rpe,
-                    pain = pain.ifEmpty { "بدون درد" },
-                    completedSets = doneCount,
-                    totalSets = totalCount,
-                    completionRate = if (totalCount > 0) ((doneCount.toDouble() / totalCount) * 100).toInt() else 100,
-                    feedback = feedback.ifEmpty { "تمرینات هفته انجام شد" },
-                    exerciseCount = payload.exercises.size,
-                    exerciseSummary = exerciseSummaryStr,
-                    muscleSoreness = muscleSoreness,
-                    jointPain = jointPain
-                )
-                dao.insertHistory(historyRecord)
-            }
-
-            // Generate new tasks
+            // Generate and validate ALL new tasks before touching existing data
             val newTasks = mutableListOf<WorkoutTaskEntity>()
             val now = System.currentTimeMillis()
 
             payload.exercises.forEach { ex ->
                 if (ex.weeklySets <= 0 || ex.id.isBlank() || ex.title.isBlank()) {
-                    return Result.failure(Exception("اطلاعات id، title و weeklySets معتبر نیستند."))
+                    return Result.failure(Exception(msg("اطلاعات id، title و weeklySets معتبر نیستند.", "Invalid id, title or weeklySets value.")))
                 }
 
                 val targetText = ex.targetPerSet ?: ex.target ?: ""
@@ -445,6 +425,49 @@ $pastWeeksHistoryText
                 }
             }
 
+            val notRecorded = msg("ثبت نشده", "Not recorded")
+
+            // Archive existing week if tasks exist
+            val currentTasks = dao.getTasks()
+            if (currentTasks.isNotEmpty()) {
+                val doneCount = currentTasks.count { it.completed }
+                val totalCount = currentTasks.size
+                val historyList = dao.getHistory()
+                val profile = dao.getUserProfile()
+
+                val exerciseSummaryStr = currentTasks.groupBy { if (it.exerciseId.isNotBlank()) it.exerciseId else it.title }
+                    .map { (_, tasks) ->
+                        val first = tasks.first()
+                        val done = tasks.count { it.completed }
+                        if (isFa) {
+                            "${first.title} (${tasks.size} ست - $done انجام شد)"
+                        } else {
+                            "${first.title} (${tasks.size} sets - $done done)"
+                        }
+                    }.joinToString(if (isFa) "، " else ", ")
+
+
+                val historyRecord = WeeklyHistoryEntity(
+                    week = historyList.size + 1,
+                    date = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()),
+                    weight = newWeight.toDoubleOrNull() ?: profile?.baseWeight?.toDoubleOrNull() ?: 0.0,
+                    waist = newWaist.toDoubleOrNull() ?: profile?.baseWaist?.toDoubleOrNull() ?: 0.0,
+                    sleep = sleep.ifEmpty { notRecorded },
+                    energy = energy,
+                    rpe = rpe,
+                    pain = pain.ifEmpty { notRecorded },
+                    completedSets = doneCount,
+                    totalSets = totalCount,
+                    completionRate = if (totalCount > 0) ((doneCount.toDouble() / totalCount) * 100).toInt() else 100,
+                    feedback = feedback.ifEmpty { notRecorded },
+                    exerciseCount = payload.exercises.size,
+                    exerciseSummary = exerciseSummaryStr,
+                    muscleSoreness = muscleSoreness.ifEmpty { notRecorded },
+                    jointPain = jointPain.ifEmpty { notRecorded }
+                )
+                dao.insertHistory(historyRecord)
+            }
+
             // Save to DB
             dao.clearTasks()
             dao.insertTasks(newTasks)
@@ -463,9 +486,47 @@ $pastWeeksHistoryText
         }
     }
 
+    suspend fun exportBackup(): String {
+        val payload = BackupPayload(
+            version = 1,
+            exportedAt = System.currentTimeMillis(),
+            profile = dao.getUserProfile(),
+            profileHistory = dao.getProfileHistoryFlow().first(),
+            tasks = dao.getTasks(),
+            weeklyHistory = dao.getHistory(),
+            metadata = dao.getMetadataFlow().first()
+        )
+        return Gson().toJson(payload)
+    }
+
+    suspend fun restoreBackup(jsonRaw: String, language: AppLanguage = AppLanguage.DEFAULT): Result<Unit> {
+        val isFa = language == AppLanguage.PERSIAN
+        return try {
+            val payload = Gson().fromJson(jsonRaw, BackupPayload::class.java)
+                ?: return Result.failure(Exception(if (isFa) "فایل بکاپ نامعتبر است." else "Invalid backup file."))
+            if (payload.version != 1 || (payload.profile == null && payload.tasks.isEmpty() && payload.weeklyHistory.isEmpty() && payload.profileHistory.isEmpty())) {
+                return Result.failure(Exception(if (isFa) "فایل بکاپ نامعتبر است." else "Invalid backup file."))
+            }
+            // Clear first, then restore. Payload is fully parsed/validated above.
+            dao.clearTasks()
+            dao.clearHistory()
+            dao.clearMetadata()
+            dao.clearProfileHistory()
+            payload.profile?.let { dao.saveUserProfile(it) }
+            if (payload.profileHistory.isNotEmpty()) dao.insertAllProfileHistory(payload.profileHistory)
+            if (payload.tasks.isNotEmpty()) dao.insertTasks(payload.tasks)
+            if (payload.weeklyHistory.isNotEmpty()) dao.insertAllHistory(payload.weeklyHistory)
+            payload.metadata?.let { dao.saveMetadata(it) }
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(Exception(if (isFa) "فایل بکاپ نامعتبر است." else "Invalid backup file."))
+        }
+    }
+
     suspend fun resetAllData() {
         dao.clearTasks()
         dao.clearHistory()
         dao.clearMetadata()
+        dao.clearProfileHistory()
     }
 }

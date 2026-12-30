@@ -87,6 +87,7 @@ interface AppStrings {
     val daysSuffix: String
     val sessionDurationLabel: String
     val minutesSuffix: String
+    val hoursSuffix: String
     val activityLevelLabel: String
     val activitySedentary: String
     val activityModerate: String
@@ -108,6 +109,8 @@ interface AppStrings {
     // Weekly Review Dialog
     val weeklyReviewTitle: String
     val reviewIntroNotice: String
+    val currentWeightLabel: String
+    val currentWaistLabel: String
     fun profileLastUpdated(timeStr: String): String
     val editProfileBtn: String
     val newWeightLabel: String
@@ -138,6 +141,33 @@ interface AppStrings {
     val manualProgramTitle: String
     val manualProgramDesc: String
     val saveManualProgramBtn: String
+    val addExerciseBtn: String
+    val exerciseTitleLabel: String
+    val workoutDayLabel: String
+    val setsLabel: String
+    val targetMuscleLabel: String
+    val descriptionTipsLabel: String
+    val errorTitleRequired: String
+    val errorSetsMin: String
+    val errorAddExerciseFirst: String
+    val deleteBtn: String
+    val pasteBtn: String
+    val pastedToast: String
+
+    // Backup & Restore
+    val backupTitle: String
+    val backupDesc: String
+    val exportBackupBtn: String
+    val importBackupBtn: String
+    val backupPlaceholder: String
+    val restoreBackupBtn: String
+    val restoreConfirmTitle: String
+    val restoreConfirmMsg: String
+    val confirmRestoreBtn: String
+    val backupSuccessToast: String
+    val backupErrorToast: String
+    val shareBtn: String
+    val copyBtn: String
 
     // History Dialog
     val historyTitle: String
